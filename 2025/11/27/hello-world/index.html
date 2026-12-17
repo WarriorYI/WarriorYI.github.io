@@ -70,6 +70,9 @@
         })();
     </script>
 
+    <div id="scroll-progress"></div>
+    <canvas id="bg-canvas" aria-hidden="true"></canvas>
+
     <div class="wrapper">
         <header>
     <nav class="navbar">
@@ -283,6 +286,8 @@
         </section>
         <section class="post-nav">
             
+                <a class="prev" rel="prev" href="/2026/12/17/binwalk-notes/">binwalk 使用笔记：固件里的文件一眼看穿</a>
+            
             
         </section>
 
@@ -298,6 +303,15 @@
 </footer>
 
     </div>
+
+    <button id="back-to-top" type="button" aria-label="Back to top" title="回到顶部">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 19V5"></path>
+            <path d="M5 12l7-7 7 7"></path>
+        </svg>
+    </button>
+
+    <script src="/js/custom.js"></script>
 </body>
 
 </html>

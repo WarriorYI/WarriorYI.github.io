@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+<meta name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0">
+<meta http-equiv="X-UA-Compatible" content="ie=edge">
+
+    <meta name="author" content="WarriorYI">
+
+
+    <meta name="subtitle" content="Recording technology and life">
+
+
+
+
+<title>binwalk 使用笔记：固件里的文件一眼看穿 | WarriorYI&#39;s blog</title>
+
+
+
+    <link rel="icon" href="/favicon.ico">
+
+
+
+
+    <!-- stylesheets list from _config.yml -->
+    
+    <link rel="stylesheet" href="/css/style.css">
+    
+
+
+
+    <!-- scripts list from _config.yml -->
+    
+    <script src="/js/script.js"></script>
+    
+    <script src="/js/tocbot.min.js"></script>
+    
+
+
+
+    
+    
+        
+    
+
+
+<meta name="generator" content="Hexo 8.1.1"></head>
+
+<body>
+    <script>
+        // this function is used to check current theme before page loaded.
+        (() => {
+            const pagebody = document.getElementsByTagName('body')[0]
+
+            function setTheme(status) {
+
+                if (status === 'dark') {
+                    window.sessionStorage.theme = 'dark'
+                    pagebody.classList.add('dark-theme');
+
+                } else if (status === 'light') {
+                    window.sessionStorage.theme = 'light'
+                    pagebody.classList.remove('dark-theme');
+                }
+            };
+
+            setTheme(window.sessionStorage.theme)
+        })();
+    </script>
+
+    <div id="scroll-progress"></div>
+    <canvas id="bg-canvas" aria-hidden="true"></canvas>
+
+    <div class="wrapper">
+        <header>
+    <nav class="navbar">
+        <div class="container">
+            <div class="navbar-header header-logo"><a href="/">WarriorYI&#39;s Blog</a></div>
+            <div class="menu navbar-right">
+                
+                <a class="menu-item" href="/archives">Posts</a>
+                
+                <a class="menu-item" href="/categories">Categories</a>
+                
+                <a class="menu-item" href="/tags">Tags</a>
+                
+                <a class="menu-item" href="/about">About</a>
+                
+                
+                <input id="switch_default" type="checkbox" class="switch_default">
+                <label for="switch_default" class="toggleBtn"></label>
+            </div>
+        </div>
+    </nav>
+
+    
+    <nav class="navbar-mobile" id="nav-mobile">
+        <div class="container">
+            <div class="navbar-header">
+                <div>
+                    <a href="/">WarriorYI&#39;s Blog</a><a id="mobile-toggle-theme">·&nbsp;Light</a>
+                </div>
+                <div class="menu-toggle" onclick="mobileBtn()">
+                    <svg class="menu-icon" xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24"><path fill="currentColor" d="M4.5 17.27q-.213 0-.356-.145T4 16.768t.144-.356t.356-.143h15q.213 0 .356.144q.144.144.144.357t-.144.356t-.356.143zm0-4.77q-.213 0-.356-.144T4 11.999t.144-.356t.356-.143h15q.213 0 .356.144t.144.357t-.144.356t-.356.143zm0-4.77q-.213 0-.356-.143Q4 7.443 4 7.23t.144-.356t.356-.143h15q.213 0 .356.144T20 7.23t-.144.356t-.356.144z"/></svg>
+                    <svg class="close-icon" xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24"><!-- Icon from Material Symbols Light by Google - https://github.com/google/material-design-icons/blob/master/LICENSE --><path fill="currentColor" d="m12 12.708l-5.246 5.246q-.14.14-.344.15t-.364-.15t-.16-.354t.16-.354L11.292 12L6.046 6.754q-.14-.14-.15-.344t.15-.364t.354-.16t.354.16L12 11.292l5.246-5.246q.14-.14.345-.15q.203-.01.363.15t.16.354t-.16.354L12.708 12l5.246 5.246q.14.14.15.345q.01.203-.15.363t-.354.16t-.354-.16z"/></svg>
+                </div>
+            </div>
+            <div class="menu" id="mobile-menu">
+                
+                <a class="menu-item" href="/archives">Posts</a>
+                
+                <a class="menu-item" href="/categories">Categories</a>
+                
+                <a class="menu-item" href="/tags">Tags</a>
+                
+                <a class="menu-item" href="/about">About</a>
+                
+            </div>
+        </div>
+    </nav>
+
+</header>
+<script>
+    var mobileBtn = function f() {
+        var toggleMenu = document.getElementsByClassName("menu-toggle")[0];
+        var mobileMenu = document.getElementById("mobile-menu");
+        if (toggleMenu.classList.contains("active")) {
+            toggleMenu.classList.remove("active")
+            mobileMenu.classList.remove("active")
+        } else {
+            toggleMenu.classList.add("active")
+            mobileMenu.classList.add("active")
+        }
+    }
+</script>
+            <div class="main">
+                <div class="container">
+    
+    
+        <div class="post-toc">
+    <div class="tocbot-list">
+    </div>
+    <div class="tocbot-list-menu">
+        <a class="tocbot-toc-expand" onclick="expand_toc()">Expand all</a>
+        <a onclick="go_top()">Back to top</a>
+        <a onclick="go_bottom()">Go to bottom</a>
+    </div>
+</div>
+
+<script>
+    var tocbot_timer;
+    var DEPTH_MAX = 6; // 为 6 时展开所有
+    var tocbot_default_config = {
+        tocSelector: '.tocbot-list',
+        contentSelector: '.post-content',
+        headingSelector: 'h1, h2, h3, h4, h5',
+        orderedList: false,
+        scrollSmooth: true,
+        onClick: extend_click,
+    };
+
+    function extend_click() {
+        clearTimeout(tocbot_timer);
+        tocbot_timer = setTimeout(function() {
+            tocbot.refresh(obj_merge(tocbot_default_config, {
+                hasInnerContainers: true
+            }));
+        }, 420); // 这个值是由 tocbot 源码里定义的 scrollSmoothDuration 得来的
+    }
+
+    document.ready(function() {
+        tocbot.init(obj_merge(tocbot_default_config, {
+            collapseDepth: 1
+        }));
+    });
+
+    function expand_toc() {
+        var b = document.querySelector('.tocbot-toc-expand');
+        var expanded = b.getAttribute('data-expanded');
+        expanded ? b.removeAttribute('data-expanded') : b.setAttribute('data-expanded', true);
+        tocbot.refresh(obj_merge(tocbot_default_config, {
+            collapseDepth: expanded ? 1 : DEPTH_MAX
+        }));
+        b.innerText = expanded ? 'Expand all' : 'Collapse all';
+    }
+
+    function go_top() {
+        window.scrollTo(0, 0);
+    }
+
+    function go_bottom() {
+        window.scrollTo(0, document.body.scrollHeight);
+    }
+
+    function obj_merge(target, source) {
+        for (var item in source) {
+            if (source.hasOwnProperty(item)) {
+                target[item] = source[item];
+            }
+        }
+        return target;
+    }
+</script>
+    
+
+    
+    <article class="post-wrap">
+        <header class="post-header">
+            <h1 class="post-title">binwalk 使用笔记：固件里的文件一眼看穿</h1>
+            
+                <div class="post-meta">
+                    
+                        Author: <a itemprop="author" rel="author" href="/">WarriorYI</a>
+                    
+
+                    
+                        <span class="post-time">
+                        Date: <a href="#">December 17, 2026&nbsp;&nbsp;15:00:00</a>
+                        </span>
+                    
+                    
+                        <span class="post-category">
+                    Category:
+                            
+                                <a href="/categories/%E5%B7%A5%E5%85%B7%E5%AD%A6%E4%B9%A0/">工具学习</a>
+                            
+                                <a href="/categories/%E5%B7%A5%E5%85%B7%E5%AD%A6%E4%B9%A0/Kali/">Kali</a>
+                            
+                        </span>
+                    
+                </div>
+            
+        </header>
+
+        <div class="post-content">
+            <blockquote>
+<p><strong>一句话认识 binwalk</strong></p>
+<p>Kali 官方对它的定位是 <em>“Tool for searching binary images for embedded files and executable code”</em>——在二进制镜像里搜索嵌入的文件与可执行代码。</p>
+<p>它专为识别固件镜像中镶嵌的文件和代码而设计，底层使用 <strong>libmagic</strong>，因此兼容 Unix <code>file</code> 工具的 magic 签名；同时自带一份自定义 magic 签名文件，对压缩&#x2F;归档文件、固件头、Linux 内核、引导加载器、文件系统等固件中常见的内容做了专门改进。</p>
+</blockquote>
+<span id="more"></span>
+
+<h2 id="一、官方示例：一条-B-扫出八个结构"><a href="#一、官方示例：一条-B-扫出八个结构" class="headerlink" title="一、官方示例：一条 -B 扫出八个结构"></a>一、官方示例：一条 <code>-B</code> 扫出八个结构</h2><p>Kali 页面的官方示例只给了一条命令——<strong>对固件文件做一次签名扫描（<code>-B</code>）</strong>：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">binwalk -B bin_test.bin</span><br></pre></td></tr></table></figure>
+
+<p>输出内容如下：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br></pre></td><td class="code"><pre><span class="line">DECIMAL       HEXADECIMAL     DESCRIPTION</span><br><span class="line">--------------------------------------------------------------------------------</span><br><span class="line">768           0x300           PNG image, 4 x 4, 8-bit/color RGB, non-interlaced</span><br><span class="line">809           0x329           Zlib compressed data, default compression</span><br><span class="line">1174          0x496           JPEG image data, JFIF standard 1.01</span><br><span class="line">1850          0x73A           gzip compressed data, maximum compression, last modified: 2026-12-17 06:47:02</span><br><span class="line">2616          0xA38           Zip archive data, at least v2.0 to extract, compressed size: 45, uncompressed size: 43, name: readme.txt</span><br><span class="line">2701          0xA8D           Zip archive data, at least v2.0 to extract, compressed size: 37, uncompressed size: 36, name: config.json</span><br><span class="line">2892          0xB4C           End of Zip archive, footer length: 22</span><br><span class="line">3938          0xF62           PDF document, version: &quot;1.4&quot;</span><br><span class="line">5031          0x13A7          POSIX tar archive, owner user name: &quot;t&quot;</span><br></pre></td></tr></table></figure>
+
+<h3 id="输出含义"><a href="#输出含义" class="headerlink" title="输出含义"></a>输出含义</h3><p><code>binwalk</code> 扫描文件后，按<strong>偏移量</strong>（十进制 &#x2F; 十六进制）列出检测到的文件签名（magic bytes）及其描述。</p>
+<blockquote>
+<p><strong>注意</strong>：binwalk 只做签名识别，并不保证每个条目都是完整、独立的文件——有时会误报，有时是嵌套结构。</p>
+</blockquote>
+<table>
+<thead>
+<tr>
+<th align="left">偏移 (DEC)</th>
+<th align="left">偏移 (HEX)</th>
+<th align="left">描述</th>
+<th align="left">解释</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="left">768</td>
+<td align="left">0x300</td>
+<td align="left">PNG image, 4×4, 8-bit&#x2F;color RGB</td>
+<td align="left">在偏移 768 处检测到 PNG 文件头（<code>89 50 4E 47</code>）。这是一个 4×4 像素的小 PNG，可能是嵌入的小图标或数据块。</td>
+</tr>
+<tr>
+<td align="left">809</td>
+<td align="left">0x329</td>
+<td align="left">Zlib compressed data, default compression</td>
+<td align="left">PNG 图像内部的数据流（IDAT 块）通常是 zlib 压缩的，binwalk 会把 PNG 内部的 zlib 流也单独识别出来。这大概率是 PNG 的一部分，而非独立文件。</td>
+</tr>
+<tr>
+<td align="left">1174</td>
+<td align="left">0x496</td>
+<td align="left">JPEG image data, JFIF 1.01</td>
+<td align="left">检测到 JPEG 文件头（<code>FF D8 FF</code>），可能是另一个嵌入图像。</td>
+</tr>
+<tr>
+<td align="left">1850</td>
+<td align="left">0x73A</td>
+<td align="left">gzip compressed data, maximum compression, last modified 2026-12-17 06:47:02</td>
+<td align="left">检测到 gzip 头（<code>1F 8B 08</code>），最大压缩级别，并解析出了时间戳。</td>
+</tr>
+<tr>
+<td align="left">2616</td>
+<td align="left">0xA38</td>
+<td align="left">Zip archive data, ≥v2.0, compressed 45, uncompressed 43, name: readme.txt</td>
+<td align="left">检测到 ZIP 本地文件头，对应压缩包内的 <code>readme.txt</code>（压缩后 45 字节，原始 43 字节）。</td>
+</tr>
+<tr>
+<td align="left">2701</td>
+<td align="left">0xA8D</td>
+<td align="left">Zip archive data, …, compressed 37, uncompressed 36, name: config.json</td>
+<td align="left">同一 ZIP 中的第二个条目 <code>config.json</code>（压缩 37 字节，原始 36 字节）。</td>
+</tr>
+<tr>
+<td align="left">2892</td>
+<td align="left">0xB4C</td>
+<td align="left">End of Zip archive, footer length: 22</td>
+<td align="left">ZIP 结束记录（EOCD），footer 22 字节，说明这个 ZIP 结构完整。</td>
+</tr>
+<tr>
+<td align="left">3938</td>
+<td align="left">0xF62</td>
+<td align="left">PDF document, version 1.4</td>
+<td align="left">检测到 PDF 文件头（<code>%PDF-1.4</code>）。</td>
+</tr>
+<tr>
+<td align="left">5031</td>
+<td align="left">0x13A7</td>
+<td align="left">POSIX tar archive, owner user name: “t”</td>
+<td align="left">检测到 tar 归档头（<code>ustar</code> 标识），属主用户名为 <code>t</code>。</td>
+</tr>
+</tbody></table>
+<blockquote>
+<p><strong>注意：<code>-B</code> 什么都没解开。</strong></p>
+<p><code>-B</code> 只是把签名命中的位置列出来，不解压、不落盘。想把里面的东西真正拿出来，需要加 <code>-e</code>。</p>
+</blockquote>
+<h2 id="二、-h-参数全景：七组共-54-个"><a href="#二、-h-参数全景：七组共-54-个" class="headerlink" title="二、-h 参数全景：七组共 54 个"></a>二、<code>-h</code> 参数全景：七组共 54 个</h2><figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br><span class="line">42</span><br><span class="line">43</span><br><span class="line">44</span><br><span class="line">45</span><br><span class="line">46</span><br><span class="line">47</span><br><span class="line">48</span><br><span class="line">49</span><br><span class="line">50</span><br><span class="line">51</span><br><span class="line">52</span><br><span class="line">53</span><br><span class="line">54</span><br><span class="line">55</span><br><span class="line">56</span><br><span class="line">57</span><br><span class="line">58</span><br><span class="line">59</span><br><span class="line">60</span><br><span class="line">61</span><br><span class="line">62</span><br><span class="line">63</span><br><span class="line">64</span><br><span class="line">65</span><br><span class="line">66</span><br><span class="line">67</span><br><span class="line">68</span><br><span class="line">69</span><br><span class="line">70</span><br><span class="line">71</span><br><span class="line">72</span><br><span class="line">73</span><br></pre></td><td class="code"><pre><span class="line">Binwalk v2.4.3</span><br><span class="line">Original author: Craig Heffner, ReFirmLabs</span><br><span class="line">https://github.com/OSPG/binwalk</span><br><span class="line"></span><br><span class="line">Usage: binwalk [OPTIONS] [FILE1] [FILE2] [FILE3] ...</span><br><span class="line"></span><br><span class="line">Disassembly Scan Options:</span><br><span class="line">    -Y, --disasm                 Identify the CPU architecture of a file using the capstone disassembler</span><br><span class="line">    -T, --minsn=&lt;int&gt;            Minimum number of consecutive instructions to be considered valid (default: 500)</span><br><span class="line">    -k, --continue               Don&#x27;t stop at the first match</span><br><span class="line"></span><br><span class="line">Signature Scan Options:</span><br><span class="line">    -B, --signature              Scan target file(s) for common file signatures</span><br><span class="line">    -R, --raw=&lt;str&gt;              Scan target file(s) for the specified sequence of bytes</span><br><span class="line">    -A, --opcodes                Scan target file(s) for common executable opcode signatures</span><br><span class="line">    -m, --magic=&lt;file&gt;           Specify a custom magic file to use</span><br><span class="line">    -b, --dumb                   Disable smart signature keywords</span><br><span class="line">    -I, --invalid                Show results marked as invalid</span><br><span class="line">    -x, --exclude=&lt;str&gt;          Exclude results that match &lt;str&gt;</span><br><span class="line">    -y, --include=&lt;str&gt;          Only show results that match &lt;str&gt;</span><br><span class="line"></span><br><span class="line">Extraction Options:</span><br><span class="line">    -e, --extract                Automatically extract known file types</span><br><span class="line">    -D, --dd=&lt;type[:ext[:cmd]]&gt;  Extract &lt;type&gt; signatures (regular expression), give the files an extension of &lt;ext&gt;, and execute &lt;cmd&gt;</span><br><span class="line">    -M, --matryoshka             Recursively scan extracted files</span><br><span class="line">    -d, --depth=&lt;int&gt;            Limit matryoshka recursion depth (default: 8 levels deep)</span><br><span class="line">    -C, --directory=&lt;str&gt;        Extract files/folders to a custom directory (default: current working directory)</span><br><span class="line">    -j, --size=&lt;int&gt;             Limit the size of each extracted file</span><br><span class="line">    -n, --count=&lt;int&gt;            Limit the number of extracted files</span><br><span class="line">    -0, --run-as=&lt;str&gt;           Execute external extraction utilities with the specified user&#x27;s privileges</span><br><span class="line">    -1, --preserve-symlinks      Do not sanitize extracted symlinks that point outside the extraction directory (dangerous)</span><br><span class="line">    -r, --rm                     Delete carved files after extraction</span><br><span class="line">    -z, --carve                  Carve data from files, but don&#x27;t execute extraction utilities</span><br><span class="line">    -V, --subdirs                Extract into sub-directories named by the offset</span><br><span class="line"></span><br><span class="line">Entropy Options:</span><br><span class="line">    -E, --entropy                Calculate file entropy</span><br><span class="line">    -F, --fast                   Use faster, but less detailed, entropy analysis</span><br><span class="line">    -J, --save                   Save plot as a PNG</span><br><span class="line">    -Q, --nlegend                Omit the legend from the entropy plot graph</span><br><span class="line">    -N, --nplot                  Do not generate an entropy plot graph</span><br><span class="line">    -H, --high=&lt;float&gt;           Set the rising edge entropy trigger threshold (default: 0.95)</span><br><span class="line">    -L, --low=&lt;float&gt;            Set the falling edge entropy trigger threshold (default: 0.85)</span><br><span class="line"></span><br><span class="line">Binary Diffing Options:</span><br><span class="line">    -W, --hexdump                Perform a hexdump / diff of a file or files</span><br><span class="line">    -G, --green                  Only show lines containing bytes that are the same among all files</span><br><span class="line">    -i, --red                    Only show lines containing bytes that are different among all files</span><br><span class="line">    -U, --blue                   Only show lines containing bytes that are different among some files</span><br><span class="line">    -u, --similar                Only display lines that are the same between all files</span><br><span class="line">    -w, --terse                  Diff all files, but only display a hex dump of the first file</span><br><span class="line"></span><br><span class="line">Raw Compression Options:</span><br><span class="line">    -X, --deflate                Scan for raw deflate compression streams</span><br><span class="line">    -Z, --lzma                   Scan for raw LZMA compression streams</span><br><span class="line">    -P, --partial                Perform a superficial, but faster, scan</span><br><span class="line">    -S, --stop                   Stop after the first result</span><br><span class="line"></span><br><span class="line">General Options:</span><br><span class="line">    -l, --length=&lt;int&gt;           Number of bytes to scan</span><br><span class="line">    -o, --offset=&lt;int&gt;           Start scan at this file offset</span><br><span class="line">    -O, --base=&lt;int&gt;             Add a base address to all printed offsets</span><br><span class="line">    -K, --block=&lt;int&gt;            Set file block size</span><br><span class="line">    -g, --swap=&lt;int&gt;             Reverse every n bytes before scanning</span><br><span class="line">    -f, --log=&lt;file&gt;             Log results to file</span><br><span class="line">    -c, --csv                    Log results to file in CSV format</span><br><span class="line">    -t, --term                   Format output to fit the terminal window</span><br><span class="line">    -q, --quiet                  Suppress output to stdout</span><br><span class="line">    -v, --verbose                Enable verbose output</span><br><span class="line">    -h, --help                   Show help output</span><br><span class="line">    -a, --finclude=&lt;str&gt;         Only scan files whose names match this regex</span><br><span class="line">    -p, --fexclude=&lt;str&gt;         Do not scan files whose names match this regex</span><br><span class="line">    -s, --status=&lt;int&gt;           Enable the status server on the specified port</span><br></pre></td></tr></table></figure>
+
+<table>
+<thead>
+<tr>
+<th align="left">参数组</th>
+<th align="center">个数</th>
+<th align="left">干什么</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="left">Disassembly Scan</td>
+<td align="center">3</td>
+<td align="left">反汇编、判断 CPU 架构</td>
+</tr>
+<tr>
+<td align="left">Signature Scan</td>
+<td align="center">8</td>
+<td align="left">签名扫描与结果过滤</td>
+</tr>
+<tr>
+<td align="left">Extraction</td>
+<td align="center">12</td>
+<td align="left">自动提取、递归、落盘控制</td>
+</tr>
+<tr>
+<td align="left">Entropy</td>
+<td align="center">7</td>
+<td align="left">熵计算与熵图</td>
+</tr>
+<tr>
+<td align="left">Binary Diffing</td>
+<td align="center">6</td>
+<td align="left">十六进制差异对比</td>
+</tr>
+<tr>
+<td align="left">Raw Compression</td>
+<td align="center">4</td>
+<td align="left">裸 deflate &#x2F; LZMA 流扫描</td>
+</tr>
+<tr>
+<td align="left">General</td>
+<td align="center">14</td>
+<td align="left">扫描范围、日志、输出格式、文件名过滤</td>
+</tr>
+</tbody></table>
+<p><strong>基本用法</strong>：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">binwalk [OPTIONS] [FILE1] [FILE2] [FILE3] ...</span><br></pre></td></tr></table></figure>
+
+<h2 id="三、签名扫描与结果过滤（8-个）"><a href="#三、签名扫描与结果过滤（8-个）" class="headerlink" title="三、签名扫描与结果过滤（8 个）"></a>三、签名扫描与结果过滤（8 个）</h2><table>
+<thead>
+<tr>
+<th align="left">参数</th>
+<th align="left">作用</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="left"><code>-B, --signature</code></td>
+<td align="left">扫描目标文件里的常见文件签名，官方示例用的就是它</td>
+</tr>
+<tr>
+<td align="left"><code>-R, --raw=&lt;str&gt;</code></td>
+<td align="left">按你指定的字节序列扫描</td>
+</tr>
+<tr>
+<td align="left"><code>-A, --opcodes</code></td>
+<td align="left">扫描常见的可执行操作码签名</td>
+</tr>
+<tr>
+<td align="left"><code>-m, --magic=&lt;file&gt;</code></td>
+<td align="left">指定一份自定义 magic 文件</td>
+</tr>
+<tr>
+<td align="left"><code>-b, --dumb</code></td>
+<td align="left">关闭智能签名关键字</td>
+</tr>
+<tr>
+<td align="left"><code>-I, --invalid</code></td>
+<td align="left">把被标记为 invalid 的结果也显示出来</td>
+</tr>
+<tr>
+<td align="left"><code>-x, --exclude=&lt;str&gt;</code></td>
+<td align="left">排除匹配 <code>&lt;str&gt;</code> 的结果</td>
+</tr>
+<tr>
+<td align="left"><code>-y, --include=&lt;str&gt;</code></td>
+<td align="left">只显示匹配 <code>&lt;str&gt;</code> 的结果</td>
+</tr>
+</tbody></table>
+<h2 id="四、提取：-e-只是个入口（12-个）"><a href="#四、提取：-e-只是个入口（12-个）" class="headerlink" title="四、提取：-e 只是个入口（12 个）"></a>四、提取：<code>-e</code> 只是个入口（12 个）</h2><table>
+<thead>
+<tr>
+<th align="left">参数</th>
+<th align="left">作用</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="left"><code>-e, --extract</code></td>
+<td align="left">自动提取已知文件类型</td>
+</tr>
+<tr>
+<td align="left"><code>-D, --dd=&lt;type[:ext[:cmd]]&gt;</code></td>
+<td align="left">按正则提取 <code>&lt;type&gt;</code> 签名，给文件加 <code>&lt;ext&gt;</code> 扩展名，并执行 <code>&lt;cmd&gt;</code></td>
+</tr>
+<tr>
+<td align="left"><code>-M, --matryoshka</code></td>
+<td align="left">递归扫描已提取出来的文件</td>
+</tr>
+<tr>
+<td align="left"><code>-d, --depth=&lt;int&gt;</code></td>
+<td align="left">限制套娃递归深度，<strong>默认 8 层</strong></td>
+</tr>
+<tr>
+<td align="left"><code>-C, --directory=&lt;str&gt;</code></td>
+<td align="left">提取到指定目录，<strong>默认当前工作目录</strong></td>
+</tr>
+<tr>
+<td align="left"><code>-j, --size=&lt;int&gt;</code></td>
+<td align="left">限制每个提取文件的大小</td>
+</tr>
+<tr>
+<td align="left"><code>-n, --count=&lt;int&gt;</code></td>
+<td align="left">限制提取文件的数量</td>
+</tr>
+<tr>
+<td align="left"><code>-0, --run-as=&lt;str&gt;</code></td>
+<td align="left">以指定用户的权限执行外部提取程序</td>
+</tr>
+<tr>
+<td align="left"><code>-1, --preserve-symlinks</code></td>
+<td align="left">不清理指向提取目录之外的符号链接，官方原文直接标了 <strong>dangerous</strong></td>
+</tr>
+<tr>
+<td align="left"><code>-r, --rm</code></td>
+<td align="left">提取后删除 carve 出来的文件</td>
+</tr>
+<tr>
+<td align="left"><code>-z, --carve</code></td>
+<td align="left">只从文件里 carve 数据，不执行提取程序</td>
+</tr>
+<tr>
+<td align="left"><code>-V, --subdirs</code></td>
+<td align="left">按偏移量命名的子目录里提取</td>
+</tr>
+</tbody></table>
+<h2 id="五、熵分析（7-个）"><a href="#五、熵分析（7-个）" class="headerlink" title="五、熵分析（7 个）"></a>五、熵分析（7 个）</h2><table>
+<thead>
+<tr>
+<th align="left">参数</th>
+<th align="left">作用</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="left"><code>-E, --entropy</code></td>
+<td align="left">计算文件熵</td>
+</tr>
+<tr>
+<td align="left"><code>-F, --fast</code></td>
+<td align="left">用更快但更粗的熵分析</td>
+</tr>
+<tr>
+<td align="left"><code>-J, --save</code></td>
+<td align="left">把图存成 PNG</td>
+</tr>
+<tr>
+<td align="left"><code>-Q, --nlegend</code></td>
+<td align="left">熵图不画图例</td>
+</tr>
+<tr>
+<td align="left"><code>-N, --nplot</code></td>
+<td align="left">不生成熵图</td>
+</tr>
+<tr>
+<td align="left"><code>-H, --high=&lt;float&gt;</code></td>
+<td align="left">上升沿熵触发阈值，默认 0.95</td>
+</tr>
+<tr>
+<td align="left"><code>-L, --low=&lt;float&gt;</code></td>
+<td align="left">下降沿熵触发阈值，默认 0.85</td>
+</tr>
+</tbody></table>
+<p>熵是判断”哪一段被压缩或加密”的快速手段。官方给的是两个触发阈值：<strong>上升沿 0.95、下降沿 0.85</strong>，两个数不相等，说明高熵区的进出用的是不同判定线。实际曲线形状以你的样本为准，<code>-H</code> &#x2F; <code>-L</code> 可以按需要调。</p>
+<ul>
+<li><code>-N</code>：只要数字，不要图</li>
+<li><code>-Q</code>：要图，但不要图例</li>
+<li><code>-J</code>：把图存下来</li>
+</ul>
+<h2 id="六、反汇编、差异比对、原始压缩（13-个）"><a href="#六、反汇编、差异比对、原始压缩（13-个）" class="headerlink" title="六、反汇编、差异比对、原始压缩（13 个）"></a>六、反汇编、差异比对、原始压缩（13 个）</h2><table>
+<thead>
+<tr>
+<th align="left">组</th>
+<th align="left">参数</th>
+<th align="left">作用</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="left">反汇编</td>
+<td align="left"><code>-Y, --disasm</code></td>
+<td align="left">用 capstone 反汇编器识别文件的 CPU 架构</td>
+</tr>
+<tr>
+<td align="left">反汇编</td>
+<td align="left"><code>-T, --minsn=&lt;int&gt;</code></td>
+<td align="left">连续指令数达到多少才算有效，默认值 500</td>
+</tr>
+<tr>
+<td align="left">反汇编</td>
+<td align="left"><code>-k, --continue</code></td>
+<td align="left">匹配到第一条之后不停止</td>
+</tr>
+<tr>
+<td align="left">差异比对</td>
+<td align="left"><code>-W, --hexdump</code></td>
+<td align="left">对一个或多个文件做 hexdump &#x2F; diff</td>
+</tr>
+<tr>
+<td align="left">差异比对</td>
+<td align="left"><code>-G, --green</code></td>
+<td align="left">只显示所有文件里字节都相同的行</td>
+</tr>
+<tr>
+<td align="left">差异比对</td>
+<td align="left"><code>-i, --red</code></td>
+<td align="left">只显示所有文件里字节都不同的行</td>
+</tr>
+<tr>
+<td align="left">差异比对</td>
+<td align="left"><code>-U, --blue</code></td>
+<td align="left">只显示部分文件之间字节不同的行</td>
+</tr>
+<tr>
+<td align="left">差异比对</td>
+<td align="left"><code>-u, --similar</code></td>
+<td align="left">只显示所有文件之间字节相同的行</td>
+</tr>
+<tr>
+<td align="left">差异比对</td>
+<td align="left"><code>-w, --terse</code></td>
+<td align="left">比对全部文件，但只输出第一个文件的 hexdump</td>
+</tr>
+<tr>
+<td align="left">原始压缩</td>
+<td align="left"><code>-X, --deflate</code></td>
+<td align="left">扫描裸 deflate 压缩流</td>
+</tr>
+<tr>
+<td align="left">原始压缩</td>
+<td align="left"><code>-Z, --lzma</code></td>
+<td align="left">扫描裸 LZMA 压缩流</td>
+</tr>
+<tr>
+<td align="left">原始压缩</td>
+<td align="left"><code>-P, --partial</code></td>
+<td align="left">做一次浅层但更快的扫描</td>
+</tr>
+<tr>
+<td align="left">原始压缩</td>
+<td align="left"><code>-S, --stop</code></td>
+<td align="left">命中第一条结果后停止</td>
+</tr>
+</tbody></table>
+<blockquote>
+<p><strong>实用提示</strong></p>
+<p>这组里 <code>-W</code> 的三个颜色开关最实用：把两个版本的固件丢进去，<code>-G</code> 看没变的部分、<code>-i</code> 看全变的部分、<code>-U</code> 看只有部分文件变的部分。</p>
+<p>另外 <code>-T</code> 默认 500 是个不低的门槛——官方写的是”连续指令数下限”，按字面理解，<strong>小片段上很可能什么都不报</strong>。</p>
+</blockquote>
+<h2 id="七、通用选项（14-个）"><a href="#七、通用选项（14-个）" class="headerlink" title="七、通用选项（14 个）"></a>七、通用选项（14 个）</h2><table>
+<thead>
+<tr>
+<th align="left">参数</th>
+<th align="left">作用</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="left"><code>-l, --length=&lt;int&gt;</code></td>
+<td align="left">扫描字节数</td>
+</tr>
+<tr>
+<td align="left"><code>-o, --offset=&lt;int&gt;</code></td>
+<td align="left">从文件偏移开始扫描</td>
+</tr>
+<tr>
+<td align="left"><code>-O, --base=&lt;int&gt;</code></td>
+<td align="left">给所有打印出来的偏移加一个基地址</td>
+</tr>
+<tr>
+<td align="left"><code>-K, --block=&lt;int&gt;</code></td>
+<td align="left">设置文件块大小</td>
+</tr>
+<tr>
+<td align="left"><code>-g, --swap=&lt;int&gt;</code></td>
+<td align="left">扫描前每 n 字节做一次字节序反转</td>
+</tr>
+<tr>
+<td align="left"><code>-f, --log=&lt;file&gt;</code></td>
+<td align="left">把结果写入日志文件</td>
+</tr>
+<tr>
+<td align="left"><code>-c, --csv</code></td>
+<td align="left">以 CSV 格式写日志</td>
+</tr>
+<tr>
+<td align="left"><code>-t, --term</code></td>
+<td align="left">让输出适配终端窗口宽度</td>
+</tr>
+<tr>
+<td align="left"><code>-q, --quiet</code></td>
+<td align="left">不向 stdout 输出</td>
+</tr>
+<tr>
+<td align="left"><code>-v, --verbose</code></td>
+<td align="left">启用详细输出</td>
+</tr>
+<tr>
+<td align="left"><code>-h, --help</code></td>
+<td align="left">显示帮助输出</td>
+</tr>
+<tr>
+<td align="left"><code>-a, --finclude=&lt;str&gt;</code></td>
+<td align="left">只扫描文件名匹配该正则的文件</td>
+</tr>
+<tr>
+<td align="left"><code>-p, --fexclude=&lt;str&gt;</code></td>
+<td align="left">不扫描文件名匹配该正则的文件</td>
+</tr>
+<tr>
+<td align="left"><code>-s, --status=&lt;int&gt;</code></td>
+<td align="left">在指定端口启用状态服务</td>
+</tr>
+</tbody></table>
+<p>这组里 <code>-O</code> 和 <code>-g</code> 最容易忽略：</p>
+<ul>
+<li><code>-O</code> 给偏移加基地址，固件在内存里的加载地址和文件偏移不一致时，用它让报告里的地址直接对应内存地址；</li>
+<li><code>-g</code> 是每 n 字节反转一次字节序，<strong>专门对付字节序错位的镜像</strong>；</li>
+<li><code>-a</code> &#x2F; <code>-p</code> 则是批量处理目录时的文件名过滤器。</li>
+</ul>
+<h2 id="八、六条常用组合"><a href="#八、六条常用组合" class="headerlink" title="八、六条常用组合"></a>八、六条常用组合</h2><figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment"># 1. 只扫签名，先看清楚结构（官方示例原样）</span></span><br><span class="line">binwalk -B firmware.bin</span><br><span class="line"></span><br><span class="line"><span class="comment"># 2. 提取并递归展开，深度压到 4 层</span></span><br><span class="line">binwalk -e -M -d 4 firmware.bin</span><br><span class="line"></span><br><span class="line"><span class="comment"># 3. 提取到指定目录，并限制单个文件大小</span></span><br><span class="line">binwalk -e -C out -j 10485760 firmware.bin</span><br><span class="line"></span><br><span class="line"><span class="comment"># 4. 只要内核相关的命中</span></span><br><span class="line">binwalk -B -y <span class="string">&#x27;Linux kernel&#x27;</span> firmware.bin</span><br><span class="line"></span><br><span class="line"><span class="comment"># 5. 算熵并把图存成 PNG</span></span><br><span class="line">binwalk -E -J firmware.bin</span><br><span class="line"></span><br><span class="line"><span class="comment"># 6. 只扫前 16 MB，快速试水</span></span><br><span class="line">binwalk -B -l 16777216 firmware.bin</span><br></pre></td></tr></table></figure>
+
+<h2 id="使用注意事项"><a href="#使用注意事项" class="headerlink" title="使用注意事项"></a>使用注意事项</h2><ul>
+<li><strong>版本</strong>：v2.x 已经 EOL——帮助最后一行写着 12&#x2F;12&#x2F;2025 到期并建议迁移 v3.x，而 Kali 当前打包的仍是 2.4.3。<strong>参数和默认值只对这一版负责。</strong></li>
+<li><strong>空包</strong>：binwalk 包是空包，官方原话是 <em>“This package is an empty package, because the binary tool is already provided with the library”</em>。它只有 17 KB，真正的实现是 <code>python3-binwalk</code>（660 KB）。</li>
+<li><strong><code>-1</code> 官方标 dangerous</strong>：它不清理指向提取目录之外的符号链接，<strong>不可信固件上不要开</strong>。</li>
+<li><strong><code>-e</code> 真的会落盘</strong>：提取和 carve 会把内容写到磁盘，配合 <code>-r</code> 还会删掉 carve 出来的文件，<strong>先算好空间、想清楚目录</strong>。</li>
+</ul>
+
+        </div>
+
+        
+            <section class="post-copyright">
+                
+                    <p class="copyright-item">
+                        <span>Author:</span>
+                        <span>WarriorYI</span>
+                    </p>
+                
+                
+                    <p class="copyright-item">
+                        <span>Permalink:</span>
+                        <span><a href="https://warrioryi.github.io/2026/12/17/binwalk-notes/">https://warrioryi.github.io/2026/12/17/binwalk-notes/</a></span>
+                    </p>
+                
+                
+                    <p class="copyright-item">
+                        <span>License:</span>
+                        <span>Copyright (c) 2019 <a target="_blank" rel="noopener" href="http://creativecommons.org/licenses/by-nc/4.0/">CC-BY-NC-4.0</a> LICENSE</span>
+                    </p>
+                
+                
+                     <p class="copyright-item">
+                         <span>Slogan:</span>
+                         <span>Do you believe in <strong>DESTINY</strong>?</span>
+                     </p>
+                
+
+            </section>
+        
+        <section class="post-tags">
+            <div>
+                <span>Tag(s):</span>
+                <span class="tag">
+                    
+                    
+                        <a href="/tags/binwalk/"># binwalk</a>
+                    
+                        <a href="/tags/%E5%9B%BA%E4%BB%B6%E5%88%86%E6%9E%90/"># 固件分析</a>
+                    
+                        <a href="/tags/%E9%80%86%E5%90%91/"># 逆向</a>
+                    
+                        <a href="/tags/Kali/"># Kali</a>
+                    
+                        
+                </span>
+            </div>
+            <div>
+                <a href="javascript:window.history.back();">back</a>
+                <span>· </span>
+                <a href="/">home</a>
+            </div>
+        </section>
+        <section class="post-nav">
+            
+            
+            <a class="next" rel="next" href="/2025/11/27/hello-world/">Hello World</a>
+            
+        </section>
+
+
+    </article>
+</div>
+
+            </div>
+            <footer id="footer" class="footer">
+    <div class="copyright">
+        <span>© WarriorYI | Powered by <a href="https://hexo.io" target="_blank">Hexo</a> & <a href="https://github.com/Siricee/hexo-theme-Chic" target="_blank">Chic</a></span>
+    </div>
+</footer>
+
+    </div>
+
+    <button id="back-to-top" type="button" aria-label="Back to top" title="回到顶部">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 19V5"></path>
+            <path d="M5 12l7-7 7 7"></path>
+        </svg>
+    </button>
+
+    <script src="/js/custom.js"></script>
+</body>
+
+</html>
