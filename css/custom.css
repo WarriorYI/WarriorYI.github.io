@@ -455,6 +455,277 @@ body.dark-theme {
   -webkit-text-fill-color: transparent;
   color: transparent;
 }
+.friend-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: rgba(255,255,255,0.42);
+  border: 1px solid var(--card-border);
+}
+.dark-theme .friend-card {
+  background: rgba(255,255,255,0.03);
+}
+.friend-card .friend-avatar,
+.friend-card .friend-avatar-fallback {
+  flex: 0 0 auto;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  border: 1px solid var(--card-border);
+  box-sizing: border-box;
+}
+.friend-card .friend-avatar {
+  display: block;
+  object-fit: cover;
+  background: rgba(45,150,189,0.1);
+  box-shadow: none;
+  transition: none;
+}
+.friend-card .friend-avatar:hover {
+  transform: none;
+}
+.friend-card .friend-avatar-fallback {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(45,150,189,0.1);
+  color: #2d96bd;
+  font-weight: 700;
+  font-size: 1.25em;
+  line-height: 1;
+  user-select: none;
+}
+.dark-theme .friend-card .friend-avatar-fallback {
+  color: #7cc4e6;
+}
+.friend-card .friend-avatar[hidden],
+.friend-card .friend-avatar-fallback[hidden] {
+  display: none;
+}
+.friend-card .friend-info {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  line-height: 1.5;
+}
+.friend-card .friend-name {
+  display: inline-block;
+  max-width: 100%;
+  font-weight: 700;
+  font-size: 1.02em;
+  line-height: 1.5;
+  color: #2d96bd;
+  background-image: linear-gradient(90deg, #2d96bd, #7c5cff, #ef3982);
+  background-repeat: no-repeat;
+  background-position: left bottom;
+  background-size: 0% 2px;
+  padding-bottom: 2px;
+  transition: background-size 0.3s ease, color 0.25s ease;
+}
+.friend-card .friend-name:hover {
+  color: #7c5cff;
+}
+.friend-card .friend-name:focus-visible {
+  outline: 2px solid rgba(124,92,255,0.55);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+.dark-theme .friend-card .friend-name {
+  color: #7cc4e6;
+}
+.dark-theme .friend-card .friend-name:hover {
+  color: #9d86ff;
+}
+.friend-card:hover .friend-name,
+.friend-card:focus-within .friend-name {
+  background-size: 100% 2px;
+  color: #7c5cff;
+}
+.dark-theme .friend-card:hover .friend-name,
+.dark-theme .friend-card:focus-within .friend-name {
+  color: #9d86ff;
+}
+.friend-card .friend-arrow {
+  display: inline-block;
+  margin-left: 3px;
+  font-size: 0.85em;
+  opacity: 0.7;
+}
+.friend-card .friend-desc {
+  margin: 2px 0 0;
+  font-size: 0.88em;
+  line-height: 1.55;
+  color: #5b6472;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.dark-theme .friend-card .friend-desc {
+  color: #a9a9b3;
+}
+.friend-card .friend-domain {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.78em;
+  line-height: 1.5;
+  letter-spacing: 0.2px;
+  color: #8a94a6;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.dark-theme .friend-card .friend-domain {
+  color: #87878d;
+}
+.friends-preview {
+  margin-top: 2.4em;
+}
+.friends-preview .friends-preview-list {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+  margin-top: 0.8em;
+}
+.friends-preview .friends-more {
+  margin-top: 0.7em;
+  text-align: right;
+  font-size: 0.85em;
+}
+.post-content .friends-preview .friends-more a {
+  color: #8a94a6;
+}
+.post-content .friends-preview .friends-more a:hover {
+  color: #7c5cff;
+}
+.dark-theme .post-content .friends-preview .friends-more a {
+  color: #87878d;
+}
+.dark-theme .post-content .friends-preview .friends-more a:hover {
+  color: #9d86ff;
+}
+.friends-page .friends-header .friends-eyebrow {
+  font-size: 0.76em;
+  font-weight: 600;
+  letter-spacing: 0.32em;
+  line-height: 1.6;
+  color: #8a94a6;
+  margin-bottom: 0.35em;
+}
+.dark-theme .friends-page .friends-header .friends-eyebrow {
+  color: #87878d;
+}
+.friends-page .friends-header .friends-intro {
+  margin: 1.1em 0 0;
+  font-size: 0.96em;
+  line-height: 1.7;
+  color: #5b6472;
+}
+.dark-theme .friends-page .friends-header .friends-intro {
+  color: #a9a9b3;
+}
+.friends-page .friends-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 2em;
+}
+.friends-page .friends-grid.is-single {
+  grid-template-columns: 1fr;
+}
+.friends-page .friends-grid .friend-card .friend-avatar,
+.friends-page .friends-grid .friend-card .friend-avatar-fallback {
+  width: 48px;
+  height: 48px;
+}
+.friends-page .friends-exchange {
+  margin-top: 2.5em;
+  padding: 0.9em 1.4em 1.1em;
+  border-radius: 0 12px 12px 0;
+  border-left: 4px solid transparent;
+  border-image: linear-gradient(180deg, #2d96bd, #7c5cff, #ef3982) 1;
+  background: linear-gradient(135deg, rgba(45,150,189,0.06), rgba(124,92,255,0.06));
+  box-shadow: 0 6px 20px rgba(124,92,255,0.06);
+}
+.dark-theme .friends-page .friends-exchange {
+  background: linear-gradient(135deg, rgba(88,183,224,0.07), rgba(157,134,255,0.08));
+  box-shadow: none;
+}
+.friends-page .friends-exchange .friends-exchange-title {
+  margin: 0 0 0.4em;
+  padding: 0;
+  font-size: 1.02em;
+  font-weight: 700;
+  line-height: 1.6;
+}
+.friends-page .friends-exchange p {
+  margin: 0.35em 0;
+  font-size: 0.94em;
+  line-height: 1.8;
+  color: #5b6472;
+}
+.dark-theme .friends-page .friends-exchange p {
+  color: #a9a9b3;
+}
+.friends-page .friends-exchange a {
+  color: #2d96bd;
+  background-image: linear-gradient(90deg, #2d96bd, #7c5cff);
+  background-repeat: no-repeat;
+  background-position: left bottom;
+  background-size: 0% 2px;
+  transition: background-size 0.3s ease, color 0.25s ease;
+}
+.friends-page .friends-exchange a:hover {
+  color: #7c5cff;
+  background-size: 100% 2px;
+}
+.dark-theme .friends-page .friends-exchange a {
+  color: #7cc4e6;
+}
+.dark-theme .friends-page .friends-exchange a:hover {
+  color: #9d86ff;
+}
+.friends-page .friends-exchange .friends-self {
+  margin-top: 0.9em;
+  padding-top: 0.7em;
+  border-top: 1px dashed rgba(124,92,255,0.22);
+  font-size: 0.86em;
+  line-height: 1.9;
+  color: #5b6472;
+}
+.dark-theme .friends-page .friends-exchange .friends-self {
+  border-top-color: rgba(157,134,255,0.25);
+  color: #a9a9b3;
+}
+.friends-page .friends-exchange .friends-self .friends-self-title {
+  font-weight: 700;
+  color: #7c5cff;
+}
+.dark-theme .friends-page .friends-exchange .friends-self .friends-self-title {
+  color: #9d86ff;
+}
+.friends-page .friends-exchange .friends-self dl {
+  margin: 0.2em 0 0;
+}
+.friends-page .friends-exchange .friends-self dl > div {
+  display: flex;
+  gap: 8px;
+}
+.friends-page .friends-exchange .friends-self dt {
+  flex: 0 0 auto;
+  min-width: 2.4em;
+  color: #8a94a6;
+}
+.dark-theme .friends-page .friends-exchange .friends-self dt {
+  color: #87878d;
+}
+.friends-page .friends-exchange .friends-self dd {
+  margin: 0;
+  min-width: 0;
+  word-break: break-all;
+}
 .reveal {
   opacity: 0;
   transform: translateY(20px);
@@ -463,6 +734,11 @@ body.dark-theme {
 .reveal.is-visible {
   opacity: 1;
   transform: translateY(0);
+}
+@media screen and (max-width: 767px) {
+  .friends-page .friends-grid {
+    grid-template-columns: 1fr;
+  }
 }
 @media screen and (max-width: 479px) {
   .post-wrap {
