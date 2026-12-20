@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+<meta name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0">
+<meta http-equiv="X-UA-Compatible" content="ie=edge">
+
+    <meta name="author" content="WarriorYI">
+
+
+    <meta name="subtitle" content="Recording technology and life">
+
+
+
+
+<title>MITRE ATT&amp;CK 入门：从战术、技术到实战应用全景解读 | WarriorYI&#39;s blog</title>
+
+
+
+    <link rel="icon" href="/favicon.ico">
+
+
+
+
+    <!-- stylesheets list from _config.yml -->
+    
+    <link rel="stylesheet" href="/css/style.css">
+    
+
+
+
+    <!-- scripts list from _config.yml -->
+    
+    <script src="/js/script.js"></script>
+    
+    <script src="/js/tocbot.min.js"></script>
+    
+
+
+
+    
+    
+        
+    
+
+
+<meta name="generator" content="Hexo 8.1.1"></head>
+
+<body>
+    <script>
+        // this function is used to check current theme before page loaded.
+        (() => {
+            const pagebody = document.getElementsByTagName('body')[0]
+
+            function setTheme(status) {
+
+                if (status === 'dark') {
+                    window.sessionStorage.theme = 'dark'
+                    pagebody.classList.add('dark-theme');
+
+                } else if (status === 'light') {
+                    window.sessionStorage.theme = 'light'
+                    pagebody.classList.remove('dark-theme');
+                }
+            };
+
+            setTheme(window.sessionStorage.theme)
+        })();
+    </script>
+
+    <div id="scroll-progress"></div>
+    <canvas id="bg-canvas" aria-hidden="true"></canvas>
+
+    <div class="wrapper">
+        <header>
+    <nav class="navbar">
+        <div class="container">
+            <div class="navbar-header header-logo"><a href="/">WarriorYI&#39;s Blog</a></div>
+            <div class="menu navbar-right">
+                
+                <a class="menu-item" href="/archives">Posts</a>
+                
+                <a class="menu-item" href="/categories">Categories</a>
+                
+                <a class="menu-item" href="/tags">Tags</a>
+                
+                <a class="menu-item" href="/friends">Friends</a>
+                
+                <a class="menu-item" href="/about">About</a>
+                
+                
+                <input id="switch_default" type="checkbox" class="switch_default">
+                <label for="switch_default" class="toggleBtn"></label>
+            </div>
+        </div>
+    </nav>
+
+    
+    <nav class="navbar-mobile" id="nav-mobile">
+        <div class="container">
+            <div class="navbar-header">
+                <div>
+                    <a href="/">WarriorYI&#39;s Blog</a><a id="mobile-toggle-theme">·&nbsp;Light</a>
+                </div>
+                <div class="menu-toggle" onclick="mobileBtn()">
+                    <svg class="menu-icon" xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24"><path fill="currentColor" d="M4.5 17.27q-.213 0-.356-.145T4 16.768t.144-.356t.356-.143h15q.213 0 .356.144q.144.144.144.357t-.144.356t-.356.143zm0-4.77q-.213 0-.356-.144T4 11.999t.144-.356t.356-.143h15q.213 0 .356.144t.144.357t-.144.356t-.356.143zm0-4.77q-.213 0-.356-.143Q4 7.443 4 7.23t.144-.356t.356-.143h15q.213 0 .356.144T20 7.23t-.144.356t-.356.144z"/></svg>
+                    <svg class="close-icon" xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24"><!-- Icon from Material Symbols Light by Google - https://github.com/google/material-design-icons/blob/master/LICENSE --><path fill="currentColor" d="m12 12.708l-5.246 5.246q-.14.14-.344.15t-.364-.15t-.16-.354t.16-.354L11.292 12L6.046 6.754q-.14-.14-.15-.344t.15-.364t.354-.16t.354.16L12 11.292l5.246-5.246q.14-.14.345-.15q.203-.01.363.15t.16.354t-.16.354L12.708 12l5.246 5.246q.14.14.15.345q.01.203-.15.363t-.354.16t-.354-.16z"/></svg>
+                </div>
+            </div>
+            <div class="menu" id="mobile-menu">
+                
+                <a class="menu-item" href="/archives">Posts</a>
+                
+                <a class="menu-item" href="/categories">Categories</a>
+                
+                <a class="menu-item" href="/tags">Tags</a>
+                
+                <a class="menu-item" href="/friends">Friends</a>
+                
+                <a class="menu-item" href="/about">About</a>
+                
+            </div>
+        </div>
+    </nav>
+
+</header>
+<script>
+    var mobileBtn = function f() {
+        var toggleMenu = document.getElementsByClassName("menu-toggle")[0];
+        var mobileMenu = document.getElementById("mobile-menu");
+        if (toggleMenu.classList.contains("active")) {
+            toggleMenu.classList.remove("active")
+            mobileMenu.classList.remove("active")
+        } else {
+            toggleMenu.classList.add("active")
+            mobileMenu.classList.add("active")
+        }
+    }
+</script>
+            <div class="main">
+                <div class="container">
+    
+    
+        <div class="post-toc">
+    <div class="tocbot-list">
+    </div>
+    <div class="tocbot-list-menu">
+        <a class="tocbot-toc-expand" onclick="expand_toc()">Expand all</a>
+        <a onclick="go_top()">Back to top</a>
+        <a onclick="go_bottom()">Go to bottom</a>
+    </div>
+</div>
+
+<script>
+    var tocbot_timer;
+    var DEPTH_MAX = 6; // 为 6 时展开所有
+    var tocbot_default_config = {
+        tocSelector: '.tocbot-list',
+        contentSelector: '.post-content',
+        headingSelector: 'h1, h2, h3, h4, h5',
+        orderedList: false,
+        scrollSmooth: true,
+        onClick: extend_click,
+    };
+
+    function extend_click() {
+        clearTimeout(tocbot_timer);
+        tocbot_timer = setTimeout(function() {
+            tocbot.refresh(obj_merge(tocbot_default_config, {
+                hasInnerContainers: true
+            }));
+        }, 420); // 这个值是由 tocbot 源码里定义的 scrollSmoothDuration 得来的
+    }
+
+    document.ready(function() {
+        tocbot.init(obj_merge(tocbot_default_config, {
+            collapseDepth: 1
+        }));
+    });
+
+    function expand_toc() {
+        var b = document.querySelector('.tocbot-toc-expand');
+        var expanded = b.getAttribute('data-expanded');
+        expanded ? b.removeAttribute('data-expanded') : b.setAttribute('data-expanded', true);
+        tocbot.refresh(obj_merge(tocbot_default_config, {
+            collapseDepth: expanded ? 1 : DEPTH_MAX
+        }));
+        b.innerText = expanded ? 'Expand all' : 'Collapse all';
+    }
+
+    function go_top() {
+        window.scrollTo(0, 0);
+    }
+
+    function go_bottom() {
+        window.scrollTo(0, document.body.scrollHeight);
+    }
+
+    function obj_merge(target, source) {
+        for (var item in source) {
+            if (source.hasOwnProperty(item)) {
+                target[item] = source[item];
+            }
+        }
+        return target;
+    }
+</script>
+    
+
+    
+    <article class="post-wrap">
+        <header class="post-header">
+            <h1 class="post-title">MITRE ATT&amp;CK 入门：从战术、技术到实战应用全景解读</h1>
+            
+                <div class="post-meta">
+                    
+                        Author: <a itemprop="author" rel="author" href="/">WarriorYI</a>
+                    
+
+                    
+                        <span class="post-time">
+                        Date: <a href="#">December 20, 2026&nbsp;&nbsp;16:30:00</a>
+                        </span>
+                    
+                    
+                        <span class="post-category">
+                    Category:
+                            
+                                <a href="/categories/%E7%BA%A2%E9%98%9F/">红队</a>
+                            
+                        </span>
+                    
+                </div>
+            
+        </header>
+
+        <div class="post-content">
+            <blockquote>
+<p><strong>一句话认识 MITRE ATT&amp;CK</strong></p>
+<p>ATT&amp;CK（Adversarial Tactics, Techniques and Common Knowledge）是 MITRE 维护的<strong>基于真实世界观察的对抗技术知识库</strong>。它用统一语言描述攻击者在攻击生命周期各阶段”<strong>为什么做（战术）</strong>、<strong>怎么做（技术）</strong>、<strong>更具体怎么做（子技术）</strong>“，是红队、蓝队、威胁情报和安全建设共同使用的”普通话”。</p>
+<p>本文从框架背景、核心组件、Enterprise 15 个战术的宏观解读三个层面，带你快速建立对 ATT&amp;CK 的整体认知。</p>
+</blockquote>
+<span id="more"></span>
+
+<h2 id="目录"><a href="#目录" class="headerlink" title="目录"></a>目录</h2><ul>
+<li><a href="#%E4%B8%80mitre-attck-%E6%A1%86%E6%9E%B6%E4%BB%8B%E7%BB%8D">一、MITRE ATT&amp;CK 框架介绍</a></li>
+<li><a href="#%E4%BA%8Cattck-%E6%A1%86%E6%9E%B6%E7%9A%84%E6%9E%84%E6%88%90">二、ATT&amp;CK 框架的构成</a></li>
+<li><a href="#%E4%B8%89enterprise-%E6%88%98%E6%9C%AF%E6%80%BB%E8%A7%88v20">三、Enterprise 战术总览（v20）</a></li>
+<li><a href="#%E5%9B%9B%E9%80%90%E6%88%98%E6%9C%AF%E5%AE%8F%E8%A7%82%E8%A7%A3%E8%AF%BB">四、逐战术宏观解读</a></li>
+<li><a href="#%E4%BA%94attck-%E4%B8%8E%E6%9D%80%E4%BC%A4%E9%93%BEkill-chain">五、ATT&amp;CK 与杀伤链（Kill Chain）</a></li>
+<li><a href="#%E5%85%AD%E5%A6%82%E4%BD%95%E7%94%A8%E5%A5%BD-attck">六、如何用好 ATT&amp;CK</a></li>
+<li><a href="#%E4%B8%83%E6%80%BB%E7%BB%93">七、总结</a></li>
+<li><a href="#%E5%85%AB%E5%8F%82%E8%80%83%E8%B5%84%E6%96%99">八、参考资料</a></li>
+</ul>
+<h2 id="一、MITRE-ATT-CK-框架介绍"><a href="#一、MITRE-ATT-CK-框架介绍" class="headerlink" title="一、MITRE ATT&amp;CK 框架介绍"></a>一、MITRE ATT&amp;CK 框架介绍</h2><p>ATT&amp;CK 全称 <strong>Adversarial Tactics, Techniques and Common Knowledge</strong>，即<strong>攻击者战术、技术与公共知识库</strong>，简称 ATT&amp;CK。</p>
+<blockquote>
+<p>攻击生命周期简化示意（偏杀伤链视角，便于理解，并非 ATT&amp;CK 战术的严格顺序）：</p>
+<figure class="highlight txt"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">情报侦察 --&gt; 资源开发 --&gt; 初始访问 --&gt; 防御规避 --&gt; 权限提升 --&gt; C2/持久化 --&gt; 内网拓展 --&gt; 域控突破 --&gt; 数据外泄</span><br></pre></td></tr></table></figure></blockquote>
+<p><strong>MITRE（The MITRE Corporation）</strong> 是一家<strong>非营利的美国研究与技术组织</strong>，成立于 1958 年，最初从麻省理工学院林肯实验室分离出来。该组织在众多关键领域为美国政府提供系统工程、研发开发和信息技术支持服务，尤其在网络安全、国防技术、航空系统、医疗保健、生物识别技术和公共政策分析等研究与应用领域闻名。</p>
+<ul>
+<li>在网络领域，MITRE 创建并维护了 <strong>CVE（Common Vulnerabilities and Exposures）编号系统</strong>，这是用于标记已知安全漏洞与漏洞利用（EXP）的国际标准。</li>
+<li>MITRE 还开发了 <strong>ATT&amp;CK（Adversarial Tactics, Techniques &amp; Common Knowledge）框架</strong>，这是业界广泛采用的方法论，用于描述对手在网络攻击中的战术、技术与过程（TTPs）。</li>
+</ul>
+<h3 id="1-深入理解-ATT-CK"><a href="#1-深入理解-ATT-CK" class="headerlink" title="1. 深入理解 ATT&amp;CK"></a>1. 深入理解 ATT&amp;CK</h3><p>ATT&amp;CK 是<strong>基于真实世界观察的对抗技术知识库</strong>，专注于攻击者在操作中<strong>如何与操作系统交互</strong>，反映攻击者攻击生命周期的各个阶段以及不同平台使用的各种技术。</p>
+<p>ATT&amp;CK 在很大程度上是对抗技术的知识库——对抗技术是对可用于特定平台（如 Windows）的攻击性操作的细分和分类。<strong>与该领域之前的工作不同，ATT&amp;CK 的重点不在于对手使用什么工具和恶意软件，而在于他们在操作过程中如何与系统交互。</strong></p>
+<p>ATT&amp;CK 是一个系统地对对手行为进行分类的模型，主要组成部分包括：</p>
+<ul>
+<li><strong>战术（Tactic）</strong>：代表”<strong>为什么</strong>“——对手执行某项行动的战术目标。战术是技术的上下文类别，涵盖对手在操作期间执行操作的标准目标，例如<strong>持久化、横向移动、数据窃取</strong>等。</li>
+<li><strong>技术（Technique）</strong>：代表”<strong>怎么做</strong>“——对手实现战术目标的方式。例如，攻击者可能转储凭据，以获取网络中有用凭据的访问权限，这些凭据稍后可用于横向移动。实现同一战术目标的方法可能有很多种，因此每个战术类别下都有多项技术。</li>
+<li><strong>子技术（Sub-technique）</strong>：对对抗行为更具体、更细粒度的描述。</li>
+</ul>
+<p>ATT&amp;CK 由一系列**技术领域（Domain）**组成，即对手在其中运作的生态系统。目前有三个技术领域：</p>
+<ul>
+<li><strong>Enterprise（企业）</strong>：传统的企业 IT 网络和云服务（应用最广泛、内容最详尽）</li>
+<li><strong>Mobile（移动）</strong>：移动端设备</li>
+<li><strong>ICS（工业控制系统）</strong>：工控环境</li>
+</ul>
+<p>每个领域下都有<strong>平台（Platform）</strong>，可以是操作系统或应用程序（例如 Microsoft Windows）。同一技术和子技术可以应用于多个平台。</p>
+<h3 id="2-四个常见的应用场景"><a href="#2-四个常见的应用场景" class="headerlink" title="2. 四个常见的应用场景"></a>2. 四个常见的应用场景</h3><ol>
+<li><strong>用于检测和分析</strong>：帮助网络防御者分析攻击者行为，以<strong>检测对手使用的技术</strong>。</li>
+<li><strong>用于威胁情报</strong>：为分析人员提供一种通用语言，来<strong>构建、比较、分析威胁情报</strong>。</li>
+<li><strong>用于对手仿真的红队行动</strong>：ATT&amp;CK 提供通用语言和框架，红队可用其<strong>模拟特定威胁并规划行动</strong>。</li>
+<li><strong>用于评估与工程决策</strong>：ATT&amp;CK 可用于<strong>评估组织能力并推动工程决策</strong>，例如应该实施哪些工具、审计哪些日志。</li>
+</ol>
+<h2 id="二、ATT-CK-框架的构成"><a href="#二、ATT-CK-框架的构成" class="headerlink" title="二、ATT&amp;CK 框架的构成"></a>二、ATT&amp;CK 框架的构成</h2><h3 id="1-各个组件之间的关联"><a href="#1-各个组件之间的关联" class="headerlink" title="1. 各个组件之间的关联"></a>1. 各个组件之间的关联</h3><p>在 ATT&amp;CK 框架中，上述 <strong>9 个组件</strong>（战术、技术、子技术、数据源、缓解措施、资产、攻击组织、软件、攻击活动）都是围绕<strong>技术</strong>关联起来的，如下图所示（资产组件专属于 ICS 领域）：</p>
+<p><img src="/image/mitre-attack/image-20261215194055129.png" alt="ATT&amp;CK 各组件之间的关联"></p>
+<h3 id="2-组件：战术、技术与子技术"><a href="#2-组件：战术、技术与子技术" class="headerlink" title="2. 组件：战术、技术与子技术"></a>2. 组件：战术、技术与子技术</h3><p>战术、技术与子技术是 ATT&amp;CK 框架的核心。打开官网（<a target="_blank" rel="noopener" href="https://attack.mitre.org/">https://attack.mitre.org/</a>），首页会给出一个矩阵（<code>ATT&amp;CK Matrix for Enterprise</code>），如下图。这个矩阵是战术、技术和子技术在 ATT&amp;CK 框架中最直观的展示方式。</p>
+<p><img src="/image/mitre-attack/image-20261217130131993.png" alt="Enterprise ATT&amp;CK 矩阵"></p>
+<p>矩阵内容的理解：</p>
+<ul>
+<li>可以根据不同的技术领域切换矩阵，如 <code>Enterprise、Mobile、ICS</code>（首页默认展示 Enterprise，因为该领域应用最广、涉及知识最详尽）。</li>
+<li>可以在标题下方选择布局（<code>side</code> 和 <code>flat</code>，在 Navigator 中还有 <code>Mini</code>）、选择是否显示子技术。</li>
+<li>矩阵的第一行对应框架中的各个战术，点击可跳转到具体介绍。</li>
+<li>矩阵的每一列对应该战术包含的技术和子技术，同样可以点击跳转到具体介绍。</li>
+</ul>
+<p>也可以在<strong>顶部菜单栏</strong>选择战术或技术汇总：</p>
+<p><img src="/image/mitre-attack/image-20261217130457156.png" alt="顶部菜单栏选择战术或技术汇总"></p>
+<p>还可以通过菜单栏进入<a target="_blank" rel="noopener" href="https://attack.mitre.org/techniques/enterprise/">所有技术汇总</a>界面，如下图（以 Enterprise 下的 Techniques 为例）。该界面汇总了所有技术信息，可以选择不同技术领域、不同战术下的技术、同一技术下的子技术，还可以看到当前版本下某个领域的技术和子技术数量。</p>
+<p><img src="/image/mitre-attack/image-20261217130602732.png" alt="Enterprise 技术汇总界面"></p>
+<p><strong>小结：</strong></p>
+<ol>
+<li>战术、技术和子技术是 ATT&amp;CK 框架的核心内容：<strong>战术是攻击者的目标，技术和子技术是实现这一目标的具体方法</strong>。</li>
+<li>ATT&amp;CK 给出了一个<strong>威胁矩阵</strong>，将战术、技术和子技术以直观的方式汇总在一起，可借助 Navigator 对矩阵进行细致操作。</li>
+<li>可以在顶部菜单栏选择战术和技术汇总界面，查看更详细的描述。</li>
+</ol>
+<h3 id="3-组件：数据源（已弃用）"><a href="#3-组件：数据源（已弃用）" class="headerlink" title="3. 组件：数据源（已弃用）"></a>3. 组件：数据源（已弃用）</h3><p>数据源即 <code>Data Source</code>，但已于 2025 年 10 月被弃用，MITRE 引入 <strong>检测策略（Detection Strategy）</strong> 框架取代原有的数据源模型（对应官网 <code>Defenses → Detections</code> 菜单）。原有的数据源页面仍可访问：<a target="_blank" rel="noopener" href="https://attack.mitre.org/datasources/">数据源</a>。</p>
+<p><img src="/image/mitre-attack/image-20261217132843595.png" alt="原数据源页面"></p>
+<h3 id="4-组件：缓解措施"><a href="#4-组件：缓解措施" class="headerlink" title="4. 组件：缓解措施"></a>4. 组件：缓解措施</h3><p>缓解措施即 <code>Mitigations</code>，可在顶部菜单栏的 <strong>Defenses（防御）→ Mitigations</strong> 中选择。</p>
+<p><img src="/image/mitre-attack/image-20261217133121303.png" alt="菜单栏中的 Mitigations"></p>
+<p>通过该菜单可以进入<strong>缓解措施汇总界面</strong>。以 <code>Enterprise</code> 为例，该界面列出 Enterprise 领域下的所有缓解措施，共 44 个，以列表形式呈现。</p>
+<p><img src="/image/mitre-attack/image-20261217133248540.png" alt="Enterprise 缓解措施列表"></p>
+<p>某一具体<strong>缓解措施</strong>由以下部分组成：基本描述、元数据、技术关联、Navigator 信息、参考来源，如下图。</p>
+<ul>
+<li><strong>元数据</strong>：该缓解措施的编号、版本、日期等。</li>
+<li><strong>技术关联</strong>：该缓解措施可以预防或解决的具体技术。</li>
+<li><strong>Navigator 信息</strong>：将该缓解措施关联的技术在<strong>矩阵中标注</strong>。</li>
+<li><strong>参考</strong>：该措施的信息来源。</li>
+</ul>
+<p><img src="/image/mitre-attack/image-20261217133508993.png" alt="缓解措施详情页"></p>
+<p><img src="/image/mitre-attack/image-20261217133945191.png" alt="缓解措施的技术关联"></p>
+<p><img src="/image/mitre-attack/image-20261217133950691.png" alt="缓解措施的 Navigator 信息"></p>
+<h3 id="5-组件：资产"><a href="#5-组件：资产" class="headerlink" title="5. 组件：资产"></a>5. 组件：资产</h3><p>资产即 <code>Assets</code>，可在顶部菜单栏的 <strong>Defenses（防御）→ Assets</strong> 中选择。</p>
+<p><img src="/image/mitre-attack/image-20261217134222509.png" alt="菜单栏中的 Assets"></p>
+<p>通过该菜单可以进入<strong>资产汇总界面</strong>，查看 ATT&amp;CK 的所有资产信息，目前共有 18 个。资产表示 ICS 环境中常见的设备和系统（<strong>只有 ICS 领域有资产信息</strong>，Enterprise 和 Mobile 没有）。</p>
+<blockquote>
+<p><strong>注</strong>：要将<strong>资产</strong>和<strong>平台</strong>区分开。<strong>平台</strong>通常描述操作系统或应用程序（如 Microsoft Windows），而<strong>资产</strong>表示设备，其中包括硬件、软件、体系结构和预期功能等考虑因素。</p>
+</blockquote>
+<p><img src="/image/mitre-attack/image-20261217134330280.png" alt="ICS 资产列表"></p>
+<p>某一具体<strong>资产信息</strong>由以下部分组成：基本描述、元数据、技术关联、Navigator 信息，如下图。</p>
+<ul>
+<li><strong>元数据</strong>：该资产的编号、版本、平台、日期等。</li>
+<li><strong>技术关联</strong>：该资产对应的具体技术。</li>
+<li><strong>Navigator 信息</strong>：将该资产关联的技术在<strong>矩阵中标注</strong>。</li>
+</ul>
+<p><img src="/image/mitre-attack/image-20261217134552926.png" alt="资产详情页"></p>
+<p><img src="/image/mitre-attack/image-20261217134511906.png" alt="资产的技术关联"></p>
+<h3 id="6-组件：攻击组织"><a href="#6-组件：攻击组织" class="headerlink" title="6. 组件：攻击组织"></a>6. 组件：攻击组织</h3><p>攻击组织即 <code>Groups</code>，可在顶部菜单栏的 <strong>CTI（网络威胁情报）→ Groups</strong> 中选择。</p>
+<p><img src="/image/mitre-attack/image-20261217134811580.png" alt="菜单栏中的 Groups（CTI 菜单下）"></p>
+<p>通过该菜单可以进入<strong>攻击组织汇总界面</strong>，查看 ATT&amp;CK 下的所有攻击组织，目前共有 143 个，以列表形式呈现。在该界面可以查看每个攻击组织的<strong>编号（以 G 开头）、名称、关联组织、基本信息描述</strong>等。</p>
+<p><img src="/image/mitre-attack/image-20261217134936488.png" alt="攻击组织列表"></p>
+<p>某一具体<strong>攻击组织</strong>由以下部分组成：基本描述、元数据、技术使用、软件使用、Navigator 信息、参考来源，如下图。</p>
+<ul>
+<li><strong>元数据</strong>：该攻击组织的编号、贡献者、版本、日期等。</li>
+<li><strong>技术使用</strong>：该攻击组织在攻击过程中使用的各种技术。</li>
+<li><strong>软件使用</strong>：该攻击组织在攻击过程中使用的各种软件。</li>
+<li><strong>Navigator 信息</strong>：将该攻击组织关联的技术在<strong>矩阵中标注</strong>。</li>
+</ul>
+<p><img src="/image/mitre-attack/image-20261217135108832.png" alt="攻击组织详情页"></p>
+<h3 id="7-组件：软件"><a href="#7-组件：软件" class="headerlink" title="7. 组件：软件"></a>7. 组件：软件</h3><p><strong>软件</strong>即 <code>Software</code>，可在顶部菜单栏的 <strong>CTI（网络威胁情报）→ Software</strong> 中选择。</p>
+<p><img src="/image/mitre-attack/image-20261217135328120.png" alt="菜单栏中的 Software（CTI 菜单下）"></p>
+<p>通过该菜单可以进入<strong>软件汇总界面</strong>，查看 ATT&amp;CK 下的所有软件信息，目前共有 972 个，以列表形式呈现。在该界面可以查看每个软件的编号（以 S 开头）、名称、关联、基本信息描述等。</p>
+<p><img src="/image/mitre-attack/image-20261217135542777.png" alt="软件列表"></p>
+<p>软件是自定义代码、操作系统程序、开源软件或用于执行 ATT&amp;CK 中建模行为的其他工具，大体可分为两类：</p>
+<ul>
+<li><strong>工具（Tool）</strong>：商业、开源、内置或公开可用的软件，可供防御者、渗透测试人员、红队成员使用。既包括通常不存在于企业系统上的软件，也包括操作系统自带的程序，例如 PsExec、Metasploit、Mimikatz，以及 Windows 实用程序（如 Net、netstat、Tasklist 等）。</li>
+<li><strong>恶意软件（Malware）</strong>：被攻击者用于恶意目的的商业、自定义闭源或开源软件，例如 PlugX、CHOPSTICK 等。</li>
+</ul>
+<p>某一具体<strong>软件信息</strong>由以下部分组成：基本描述、元数据、关联技术、关联组织、Navigator 信息、参考来源。</p>
+<ul>
+<li><strong>元数据</strong>：该软件的编号、贡献者、版本、日期等。</li>
+<li><strong>技术使用</strong>：该软件在攻击过程中使用的各种技术。</li>
+<li><strong>关联组织</strong>：使用该软件的攻击组织。</li>
+<li><strong>Navigator 信息</strong>：将该软件关联的技术在<strong>矩阵中标注</strong>。</li>
+</ul>
+<h3 id="8-组件：攻击活动"><a href="#8-组件：攻击活动" class="headerlink" title="8. 组件：攻击活动"></a>8. 组件：攻击活动</h3><p>攻击活动即 <code>Campaigns</code>，可在顶部菜单栏的 <strong>CTI（网络威胁情报）→ Campaigns</strong> 中选择（菜单位置同上）。</p>
+<p>通过该菜单可以进入<strong>攻击活动汇总界面</strong>，查看 ATT&amp;CK 下的所有攻击活动信息，目前共有 61 个，以列表形式呈现。在该界面可以查看每个活动的编号（以 C 开头）、名称、基本信息描述等。</p>
+<p><img src="/image/mitre-attack/image-20261217135918483.png" alt="攻击活动列表"></p>
+<p>攻击活动组件是在 2022 年 10 月的 v11 版本引入的，指代<strong>在某一特定时期内完成的一系列具有共同目标</strong>的攻击活动，例如 2015 年发生的乌克兰电力攻击活动。</p>
+<p>某一具体<strong>攻击活动</strong>由以下部分组成：基本描述、元数据、关联技术、关联组织、Navigator 信息、参考来源。</p>
+<ul>
+<li><strong>元数据</strong>：该活动的开始和结束日期、版本、创建和修改日期等。</li>
+<li><strong>技术使用</strong>：该活动在攻击过程中使用的各种技术。</li>
+<li><strong>关联软件</strong>：该活动中使用的各种软件。</li>
+<li><strong>Navigator 信息</strong>：将该活动关联的技术在<strong>矩阵中标注</strong>。</li>
+</ul>
+<h3 id="9-附：常用编号速查"><a href="#9-附：常用编号速查" class="headerlink" title="9. 附：常用编号速查"></a>9. 附：常用编号速查</h3><table>
+<thead>
+<tr>
+<th align="left">前缀</th>
+<th align="left">含义</th>
+<th align="left">示例</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="left"><code>TA</code></td>
+<td align="left">战术（Tactic）</td>
+<td align="left">TA0001 Initial Access</td>
+</tr>
+<tr>
+<td align="left"><code>T</code></td>
+<td align="left">技术（Technique）</td>
+<td align="left">T1059 Command and Scripting Interpreter</td>
+</tr>
+<tr>
+<td align="left"><code>Txxxx.xxx</code></td>
+<td align="left">子技术（Sub-technique）</td>
+<td align="left">T1059.001 PowerShell</td>
+</tr>
+<tr>
+<td align="left"><code>M</code></td>
+<td align="left">缓解措施（Mitigation）</td>
+<td align="left">M1038 Execution Prevention</td>
+</tr>
+<tr>
+<td align="left"><code>G</code></td>
+<td align="left">攻击组织（Group）</td>
+<td align="left">G0007 APT28</td>
+</tr>
+<tr>
+<td align="left"><code>S</code></td>
+<td align="left">软件（Software，含工具与恶意软件）</td>
+<td align="left">S0002 Mimikatz</td>
+</tr>
+<tr>
+<td align="left"><code>C</code></td>
+<td align="left">攻击活动（Campaign）</td>
+<td align="left">C0024 SolarWinds Compromise</td>
+</tr>
+</tbody></table>
+<blockquote>
+<p>注：以上编号示例仅用于说明格式，具体以官网当前版本为准。</p>
+</blockquote>
+<h2 id="三、Enterprise-战术总览（v20）"><a href="#三、Enterprise-战术总览（v20）" class="headerlink" title="三、Enterprise 战术总览（v20）"></a>三、Enterprise 战术总览（v20）</h2><p>ATT&amp;CK 内容很多，但其核心一定是<strong>战术与技术</strong>。本节先从宏观角度给出 Enterprise 战术总览。</p>
+<p>截至 v20，Enterprise 矩阵共 <strong>15 个战术</strong>、227 项技术、479 项子技术。</p>
+<blockquote>
+<p><strong>注意</strong>：v19（2026 年 4 月）将原 “Defense Evasion（防御规避）” 拆分为 <strong>Stealth（隐蔽）</strong> 与 <strong>Defense Impairment（防御削弱）</strong> 两个独立战术。旧版资料仍常引用”14 个战术”的表述。</p>
+<p>本文所有数量统计均为整理时快照，会随 ATT&amp;CK 版本更新而变化，请以官网为准。</p>
+</blockquote>
+<table>
+<thead>
+<tr>
+<th align="left">序号</th>
+<th align="left">战术 ID</th>
+<th align="left">战术名称</th>
+<th align="left">核心目标（一句话）</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="left">1</td>
+<td align="left">TA0043</td>
+<td align="left">Reconnaissance（侦察）</td>
+<td align="left">收集目标信息，规划后续行动</td>
+</tr>
+<tr>
+<td align="left">2</td>
+<td align="left">TA0042</td>
+<td align="left">Resource Development（资源开发）</td>
+<td align="left">建立或获取攻击所需的基础设施与能力</td>
+</tr>
+<tr>
+<td align="left">3</td>
+<td align="left">TA0001</td>
+<td align="left">Initial Access（初始访问）</td>
+<td align="left">进入目标网络，获得第一个立足点</td>
+</tr>
+<tr>
+<td align="left">4</td>
+<td align="left">TA0002</td>
+<td align="left">Execution（执行）</td>
+<td align="left">在目标系统上运行恶意代码或命令</td>
+</tr>
+<tr>
+<td align="left">5</td>
+<td align="left">TA0003</td>
+<td align="left">Persistence（持久化）</td>
+<td align="left">在重启、凭据失效后仍保持访问</td>
+</tr>
+<tr>
+<td align="left">6</td>
+<td align="left">TA0004</td>
+<td align="left">Privilege Escalation（权限提升）</td>
+<td align="left">获取更高层级的权限</td>
+</tr>
+<tr>
+<td align="left">7</td>
+<td align="left">TA0005</td>
+<td align="left">Stealth（隐蔽）</td>
+<td align="left">隐藏行踪，融入正常活动</td>
+</tr>
+<tr>
+<td align="left">8</td>
+<td align="left">TA0112</td>
+<td align="left">Defense Impairment（防御削弱）</td>
+<td align="left">破坏、禁用安全工具与日志</td>
+</tr>
+<tr>
+<td align="left">9</td>
+<td align="left">TA0006</td>
+<td align="left">Credential Access（凭证访问）</td>
+<td align="left">窃取账户名、密码、令牌</td>
+</tr>
+<tr>
+<td align="left">10</td>
+<td align="left">TA0007</td>
+<td align="left">Discovery（发现）</td>
+<td align="left">摸清目标环境的结构与资产</td>
+</tr>
+<tr>
+<td align="left">11</td>
+<td align="left">TA0008</td>
+<td align="left">Lateral Movement（横向移动）</td>
+<td align="left">在环境内跨系统移动</td>
+</tr>
+<tr>
+<td align="left">12</td>
+<td align="left">TA0009</td>
+<td align="left">Collection（收集）</td>
+<td align="left">定位并聚集目标数据</td>
+</tr>
+<tr>
+<td align="left">13</td>
+<td align="left">TA0011</td>
+<td align="left">Command and Control（命令与控制）</td>
+<td align="left">与被控系统保持通信并下达指令</td>
+</tr>
+<tr>
+<td align="left">14</td>
+<td align="left">TA0010</td>
+<td align="left">Exfiltration（数据外传）</td>
+<td align="left">将窃取的数据带出目标网络</td>
+</tr>
+<tr>
+<td align="left">15</td>
+<td align="left">TA0040</td>
+<td align="left">Impact（影响）</td>
+<td align="left">破坏、中断或篡改系统与数据</td>
+</tr>
+</tbody></table>
+<h2 id="四、逐战术宏观解读"><a href="#四、逐战术宏观解读" class="headerlink" title="四、逐战术宏观解读"></a>四、逐战术宏观解读</h2><h3 id="1-Reconnaissance（侦察）—-TA0043"><a href="#1-Reconnaissance（侦察）—-TA0043" class="headerlink" title="1. Reconnaissance（侦察）— TA0043"></a>1. Reconnaissance（侦察）— TA0043</h3><p><strong>目标</strong>：在不触碰目标的前提下，尽可能多地了解目标。</p>
+<p>攻击者通过公开来源（OSINT）、主动扫描、社交网络调查等方式收集信息，为后续行动提供决策依据。常见手段包括 Whois 查询、Shodan 搜索、Nmap 扫描、搜索引擎与 SNS 情报挖掘。</p>
+<p><strong>防御视角</strong>：减少暴露面，监控针对性的扫描与探测行为。</p>
+<h3 id="2-Resource-Development（资源开发）—-TA0042"><a href="#2-Resource-Development（资源开发）—-TA0042" class="headerlink" title="2. Resource Development（资源开发）— TA0042"></a>2. Resource Development（资源开发）— TA0042</h3><p><strong>目标</strong>：建立支撑攻击行动所需的基础设施、账户与工具。</p>
+<p>攻击者在此阶段获取域名、搭建 C2 服务器、制作恶意软件、准备钓鱼站点或购买现成攻击能力。这一阶段完全发生在目标网络之外，防御方通常缺乏直接可见性。</p>
+<p><strong>防御视角</strong>：威胁情报中关注与攻击者基础设施关联的指标。</p>
+<h3 id="3-Initial-Access（初始访问）—-TA0001"><a href="#3-Initial-Access（初始访问）—-TA0001" class="headerlink" title="3. Initial Access（初始访问）— TA0001"></a>3. Initial Access（初始访问）— TA0001</h3><p><strong>目标</strong>：进入目标网络，获得第一个立足点。</p>
+<p>典型入口包括钓鱼邮件、利用面向公网的应用程序漏洞、有效账户滥用、供应链被攻破。钓鱼与公网应用漏洞利用是近年来最常见的初始访问方式。</p>
+<p><strong>防御视角</strong>：邮件网关、WAF、VPN 认证日志是重点监控数据源。</p>
+<h3 id="4-Execution（执行）—-TA0002"><a href="#4-Execution（执行）—-TA0002" class="headerlink" title="4. Execution（执行）— TA0002"></a>4. Execution（执行）— TA0002</h3><p><strong>目标</strong>：在目标系统上运行攻击者控制的代码或命令。</p>
+<p>常见技术包括命令与脚本解释器（PowerShell、cmd）、用户执行（诱导受害者打开文件）、WMI、计划任务等。Execution 往往与 Lateral Movement 配合使用，以扩大对远程系统的控制。</p>
+<p><strong>防御视角</strong>：进程创建日志（Sysmon Event 1）、脚本块日志（PowerShell Event 4104）是关键检测数据。</p>
+<h3 id="5-Persistence（持久化）—-TA0003"><a href="#5-Persistence（持久化）—-TA0003" class="headerlink" title="5. Persistence（持久化）— TA0003"></a>5. Persistence（持久化）— TA0003</h3><p><strong>目标</strong>：在系统重启、凭据重置或防御清理后仍保持访问。</p>
+<p>攻击者通过注册表 Run 键、计划任务、创建账户、服务注册、Web Shell 等方式维持立足点。持久化是判断”是否已被真正入侵”的关键信号——它意味着访问不是一次性的。</p>
+<p><strong>防御视角</strong>：监控注册表修改、计划任务创建（Event 4698）、异常账户创建。</p>
+<h3 id="6-Privilege-Escalation（权限提升）—-TA0004"><a href="#6-Privilege-Escalation（权限提升）—-TA0004" class="headerlink" title="6. Privilege Escalation（权限提升）— TA0004"></a>6. Privilege Escalation（权限提升）— TA0004</h3><p><strong>目标</strong>：从普通用户权限提升至 SYSTEM、root 或域管理员级别。</p>
+<p>攻击者利用权限提升漏洞、滥用 sudo、Pass-the-Hash、UAC 绕过等技术获取更高权限。更高权限意味着可以访问更多系统、窃取更多凭据、执行更广泛的操作。</p>
+<p><strong>防御视角</strong>：限制不必要的管理员权限，监控异常提权行为。</p>
+<h3 id="7-Stealth（隐蔽）—-TA0005"><a href="#7-Stealth（隐蔽）—-TA0005" class="headerlink" title="7. Stealth（隐蔽）— TA0005"></a>7. Stealth（隐蔽）— TA0005</h3><p><strong>目标</strong>：隐藏攻击行为，使其看起来像正常活动，避免被检测。</p>
+<blockquote>
+<p>v19 拆分后，Stealth 承接了原 Defense Evasion 中”伪装与隐藏”的部分。</p>
+</blockquote>
+<p>常见技术包括混淆文件或信息、伪装（Masquerading）、进程注入、访问令牌操纵、清除痕迹等。Stealth 可以视为贯穿其他所有战术的”属性”——攻击者在每个阶段都可能应用隐蔽手段。</p>
+<p><strong>防御视角</strong>：关注”看起来合法但行为异常”的进程与连接。</p>
+<h3 id="8-Defense-Impairment（防御削弱）—-TA0112"><a href="#8-Defense-Impairment（防御削弱）—-TA0112" class="headerlink" title="8. Defense Impairment（防御削弱）— TA0112"></a>8. Defense Impairment（防御削弱）— TA0112</h3><p><strong>目标</strong>：直接破坏、禁用或降级安全工具与日志管道，使防御方”失明”。</p>
+<blockquote>
+<p>v19 新增战术，从原 Defense Evasion 中独立出来。</p>
+</blockquote>
+<p>典型行为包括禁用或修改系统防火墙、清除日志、停止 EDR 服务、篡改安全工具界面等。与 Stealth 的区别在于：<strong>Stealth 是”不被看见”，Defense Impairment 是”让你看不见”</strong>。</p>
+<p><strong>防御视角</strong>：监控安全工具自身状态、日志完整性、防火墙配置变更。</p>
+<h3 id="9-Credential-Access（凭证访问）—-TA0006"><a href="#9-Credential-Access（凭证访问）—-TA0006" class="headerlink" title="9. Credential Access（凭证访问）— TA0006"></a>9. Credential Access（凭证访问）— TA0006</h3><p><strong>目标</strong>：窃取账户名、密码、令牌、密钥等认证材料。</p>
+<p>常见技术包括 OS 凭证转储（如 Mimikatz 读取 LSASS 内存）、键盘记录、暴力破解、窃取 Web 会话 Cookie。合法凭证的滥用使攻击者能够以正常用户身份活动，大幅降低被检测的概率。</p>
+<p><strong>防御视角</strong>：限制管理员权限，监控凭证转储工具的特征行为。</p>
+<h3 id="10-Discovery（发现）—-TA0007"><a href="#10-Discovery（发现）—-TA0007" class="headerlink" title="10. Discovery（发现）— TA0007"></a>10. Discovery（发现）— TA0007</h3><p><strong>目标</strong>：了解已控制系统的环境，摸清网络结构、账户、服务与数据分布。</p>
+<p>攻击者进入新系统后需要”定位自身”（orient），利用操作系统原生工具进行账户发现、网络共享发现、系统信息收集等。这一阶段的技术多为”活于陆地”（Living Off the Land）性质，难以通过工具签名检测。</p>
+<p><strong>防御视角</strong>：关注异常的系统信息查询命令，结合用户角色判断是否合理。</p>
+<h3 id="11-Lateral-Movement（横向移动）—-TA0008"><a href="#11-Lateral-Movement（横向移动）—-TA0008" class="headerlink" title="11. Lateral Movement（横向移动）— TA0008"></a>11. Lateral Movement（横向移动）— TA0008</h3><p><strong>目标</strong>：从已控制的系统移动到网络中的其他系统。</p>
+<p>常见手段包括 RDP、PsExec、SMB、WMI、远程服务利用等。横向移动使攻击者能够扩大控制范围、获取更多凭据、接近目标数据。</p>
+<p><strong>防御视角</strong>：监控内部远程连接日志，限制远程访问到批准的主机与时间窗口。</p>
+<h3 id="12-Collection（收集）—-TA0009"><a href="#12-Collection（收集）—-TA0009" class="headerlink" title="12. Collection（收集）— TA0009"></a>12. Collection（收集）— TA0009</h3><p><strong>目标</strong>：定位并聚集攻击者目标所需的数据。</p>
+<p>攻击者在外传之前，需要先找到敏感文件、邮件或其他目标信息，并将其集中到便于打包的位置。常见行为包括归档收集的数据、从多个位置复制文件到暂存目录。</p>
+<p><strong>防御视角</strong>：DLP 告警、异常的文件访问与归档行为。</p>
+<h3 id="13-Command-and-Control（命令与控制）—-TA0011"><a href="#13-Command-and-Control（命令与控制）—-TA0011" class="headerlink" title="13. Command and Control（命令与控制）— TA0011"></a>13. Command and Control（命令与控制）— TA0011</h3><p><strong>目标</strong>：与被控系统保持通信，远程下达指令。</p>
+<p>攻击者通过 HTTPS、DNS 隧道、Web 协议、云服务等建立 C2 通道。C2 通信的隐蔽性取决于目标网络的配置与拓扑——利用合法协议和现有服务（如云存储、社交媒体）可以显著降低被发现的概率。</p>
+<p><strong>防御视角</strong>：DNS 查询模式、HTTP&#x2F;HTTPS 流量中的 beaconing 特征、非标准端口的出站连接。</p>
+<h3 id="14-Exfiltration（数据外传）—-TA0010"><a href="#14-Exfiltration（数据外传）—-TA0010" class="headerlink" title="14. Exfiltration（数据外传）— TA0010"></a>14. Exfiltration（数据外传）— TA0010</h3><p><strong>目标</strong>：将窃取的数据带出目标网络。</p>
+<p>常见方式包括通过 C2 通道外传、利用 Web 服务（云存储、Dropbox 等）、通过替代协议（FTP、DNS）等。利用受信任的云服务外传数据之所以流行，是因为目标网络通常已经与这些服务有正常通信，难以区分。</p>
+<p><strong>防御视角</strong>：出站数据量异常、对未批准云服务的上传行为、DLP 告警。</p>
+<h3 id="15-Impact（影响）—-TA0040"><a href="#15-Impact（影响）—-TA0040" class="headerlink" title="15. Impact（影响）— TA0040"></a>15. Impact（影响）— TA0040</h3><p><strong>目标</strong>：操纵、中断或破坏系统与数据，达成攻击的最终目的。</p>
+<p>典型行为包括勒索软件加密（Data Encrypted for Impact）、数据销毁、服务停止、系统恢复抑制（Inhibit System Recovery）、篡改等。Impact 可能是攻击者的终极目标（如勒索），也可能为掩盖数据泄露而制造干扰。</p>
+<p><strong>防御视角</strong>：终端检测大规模文件加密行为，配置响应规则以阻断可疑进程。</p>
+<h2 id="五、ATT-CK-与杀伤链（Kill-Chain）"><a href="#五、ATT-CK-与杀伤链（Kill-Chain）" class="headerlink" title="五、ATT&amp;CK 与杀伤链（Kill Chain）"></a>五、ATT&amp;CK 与杀伤链（Kill Chain）</h2><table>
+<thead>
+<tr>
+<th align="left">维度</th>
+<th align="left">杀伤链（Cyber Kill Chain）</th>
+<th align="left">MITRE ATT&amp;CK</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="left">粒度</td>
+<td align="left">粗粒度，7 个阶段</td>
+<td align="left">细粒度，15 个战术 + 数百项技术&#x2F;子技术</td>
+</tr>
+<tr>
+<td align="left">视角</td>
+<td align="left">描述攻击的阶段演进</td>
+<td align="left">描述攻击者具体行为与目标</td>
+</tr>
+<tr>
+<td align="left">用途</td>
+<td align="left">高层沟通、阶段划分</td>
+<td align="left">检测建模、威胁情报、红队仿真、能力评估</td>
+</tr>
+<tr>
+<td align="left">平台差异</td>
+<td align="left">基本不区分平台</td>
+<td align="left">按平台&#x2F;领域（Enterprise、Mobile、ICS）细化</td>
+</tr>
+</tbody></table>
+<p>两者不冲突：杀伤链适合”讲故事”，ATT&amp;CK 适合”对行为”。</p>
+<h2 id="六、如何用好-ATT-CK"><a href="#六、如何用好-ATT-CK" class="headerlink" title="六、如何用好 ATT&amp;CK"></a>六、如何用好 ATT&amp;CK</h2><ul>
+<li><strong>红队 &#x2F; 渗透测试</strong>：先按战术总览拆解攻击阶段，再为每个阶段挑选对应技术（如初始访问 → T1190 利用面向公网的应用），把测试结果映射回 ATT&amp;CK 编号，报告更规范、可对比。</li>
+<li><strong>蓝队 &#x2F; 检测建设</strong>：从战术反查技术与子技术，结合检测策略（Detection Strategy）和日志数据源（如 Sysmon、Windows 事件日志、EDR）编写检测规则，避免”只盯单点告警”。</li>
+<li><strong>威胁情报</strong>：用 Groups &#x2F; Software &#x2F; Campaigns 的编号（G&#x2F;S&#x2F;C）统一描述攻击组织、工具与活动，便于跨报告关联和情报共享。</li>
+<li><strong>能力评估与工程决策</strong>：对照 Mitigations 检查防护缺口，结合 ATT&amp;CK Evaluations 等公开评估结果做选型。</li>
+<li><strong>常用配套工具</strong>：ATT&amp;CK Navigator（矩阵标注与分层对比）、Atomic Red Team（按技术编号执行的检测验证用例）、MITRE Caldera（自动化对手仿真）。</li>
+</ul>
+<h2 id="七、总结"><a href="#七、总结" class="headerlink" title="七、总结"></a>七、总结</h2><ol>
+<li><strong>一句话定位</strong>：ATT&amp;CK 是”基于真实世界观察的对抗行为知识库”，关注的是攻击者<strong>如何与系统交互</strong>，而不是具体工具或恶意软件长什么样。</li>
+<li><strong>核心三件套</strong>：战术 &#x3D; 为什么（Why），技术 &#x3D; 怎么做（How），子技术 &#x3D; 更具体怎么做（How exactly）。Enterprise v20 共 15 个战术、227 项技术、479 项子技术。</li>
+<li><strong>扩展组件</strong>：缓解措施（M）回答”怎么防”，攻击组织（G）&#x2F; 软件（S）&#x2F; 攻击活动（C）提供真实世界案例，资产（Assets）仅属于 ICS 领域；数据源已由 Detection Strategy 取代。</li>
+<li><strong>两个版本要点</strong>：v11 引入 Campaigns；v19 将 Defense Evasion 拆分为 Stealth 与 Defense Impairment（”不被看见” vs “让你看不见”）。</li>
+<li><strong>实战价值</strong>：红队用它规划与归档攻击行为，蓝队用它建检测，情报用它统一语言——<strong>ATT&amp;CK 是攻防双方的共同坐标系</strong>。</li>
+</ol>
+<blockquote>
+<p>本文数据与界面截图整理自 ATT&amp;CK 官网 v20 时期页面，仅用于授权安全测试与防御学习；版本迭代较快，具体数量与编号请以官网实时内容为准。</p>
+</blockquote>
+<h2 id="八、参考资料"><a href="#八、参考资料" class="headerlink" title="八、参考资料"></a>八、参考资料</h2><ul>
+<li>MITRE ATT&amp;CK 官网：<a target="_blank" rel="noopener" href="https://attack.mitre.org/">https://attack.mitre.org/</a></li>
+<li>Enterprise 技术汇总：<a target="_blank" rel="noopener" href="https://attack.mitre.org/techniques/enterprise/">https://attack.mitre.org/techniques/enterprise/</a></li>
+<li>原数据源页面：<a target="_blank" rel="noopener" href="https://attack.mitre.org/datasources/">https://attack.mitre.org/datasources/</a></li>
+<li>MITRE 官网：<a target="_blank" rel="noopener" href="https://www.mitre.org/">https://www.mitre.org</a></li>
+<li>ATT&amp;CK Navigator：<a target="_blank" rel="noopener" href="https://mitre-attack.github.io/attack-navigator/">https://mitre-attack.github.io/attack-navigator/</a></li>
+<li>Atomic Red Team：<a target="_blank" rel="noopener" href="https://github.com/redcanaryco/atomic-red-team">https://github.com/redcanaryco/atomic-red-team</a></li>
+<li>MITRE Caldera：<a target="_blank" rel="noopener" href="https://caldera.mitre.org/">https://caldera.mitre.org/</a></li>
+</ul>
+
+        </div>
+
+        
+            <section class="post-copyright">
+                
+                    <p class="copyright-item">
+                        <span>Author:</span>
+                        <span>WarriorYI</span>
+                    </p>
+                
+                
+                    <p class="copyright-item">
+                        <span>Permalink:</span>
+                        <span><a href="https://warrioryi.github.io/2026/12/20/mitre-attack/">https://warrioryi.github.io/2026/12/20/mitre-attack/</a></span>
+                    </p>
+                
+                
+                    <p class="copyright-item">
+                        <span>License:</span>
+                        <span>Copyright (c) 2019 <a target="_blank" rel="noopener" href="http://creativecommons.org/licenses/by-nc/4.0/">CC-BY-NC-4.0</a> LICENSE</span>
+                    </p>
+                
+                
+                     <p class="copyright-item">
+                         <span>Slogan:</span>
+                         <span>Do you believe in <strong>DESTINY</strong>?</span>
+                     </p>
+                
+
+            </section>
+        
+        <section class="post-tags">
+            <div>
+                <span>Tag(s):</span>
+                <span class="tag">
+                    
+                    
+                        <a href="/tags/MITRE-ATT-CK/"># MITRE ATT&CK</a>
+                    
+                        <a href="/tags/%E7%BA%A2%E8%93%9D%E5%AF%B9%E6%8A%97/"># 红蓝对抗</a>
+                    
+                        
+                </span>
+            </div>
+            <div>
+                <a href="javascript:window.history.back();">back</a>
+                <span>· </span>
+                <a href="/">home</a>
+            </div>
+        </section>
+        <section class="post-nav">
+            
+            
+            <a class="next" rel="next" href="/2026/12/17/binwalk-notes/">binwalk 使用笔记：固件里的文件一眼看穿</a>
+            
+        </section>
+
+
+    </article>
+</div>
+
+            </div>
+            <footer id="footer" class="footer">
+    <div class="copyright">
+        <span>© WarriorYI | Powered by <a href="https://hexo.io" target="_blank">Hexo</a> & <a href="https://github.com/Siricee/hexo-theme-Chic" target="_blank">Chic</a></span>
+    </div>
+</footer>
+
+    </div>
+
+    <button id="back-to-top" type="button" aria-label="Back to top" title="回到顶部">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 19V5"></path>
+            <path d="M5 12l7-7 7 7"></path>
+        </svg>
+    </button>
+
+    <script src="/js/custom.js"></script>
+</body>
+
+</html>
